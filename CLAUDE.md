@@ -17,7 +17,7 @@ Kurze, direkt nutzbare Antworten, keine Fachbegriffe aus der Programmierung ohne
    Referenzfall zum Testen: Ir-192, D5, 50 Ci, Schwärzung 3,7, 20 mm, FFA 700 mm → **00:09:14**.
 2. **Norm-Check** (ISO 17636-1) – Prüfklasse, Aufnahmeanordnung (Skizze direkt unter dem Dropdown), Isotop, Werkstoff,
    Strahlergröße, Wanddicke, Rohr, IQI-Lage. Ausgabe in drei Karten: Kennwerte (Kacheln), Hinweise, Strahlenquelle und Film.
-   Praxisregeln (nicht aus der Norm, vom Nutzer gewünscht): Bild 13 Mindest-FFA mindestens De + 5 mm.
+   Praxisregeln (nicht aus der Norm, vom Nutzer gewünscht): Bild 13 ohne Zuschlag (FFA frei einstellbar).
    Bild 14: tatsächlicher FFA = De + Abstand Strahler–Rohroberfläche (Kollimator, Feld `ab`, Standard 15 mm);
    Aufnahmeanzahl mit diesem FFA; ist der Mindest-FFA größer → Fehlerhinweis „Bild 13 nutzen“.
    Bild 11/12 bei De > 100 mm: rote Sperrkarte, übrige Eingaben ausgegraut.
