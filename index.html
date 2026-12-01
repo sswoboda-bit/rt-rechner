@@ -97,6 +97,7 @@ small{display:block;color:var(--mu);font-size:.78rem;margin:4px 4px 0}
 <label>Strahlergröße d (mm)<input id="d" inputmode="decimal" value="3,0"></label>
 <label>Wanddicke t (mm)<input id="t2" inputmode="decimal"></label>
 <label>Rohr<select id="dn"></select><input id="de" inputmode="decimal" placeholder="Ø in mm" hidden></label>
+<label id="efl" hidden>Eingestellter FFA (mm)<input id="ef" inputmode="decimal" placeholder="leer = Mindest-FFA"><small>Strahler außerhalb des Rohres: FFA größer als De und mindestens Mindest-FFA. Aufnahmeanzahl wird mit diesem Wert berechnet.</small></label>
 <label id="abl" hidden>Abstand Strahler–Rohroberfläche (mm)<input id="ab" inputmode="decimal" value="15"><small>Durch Kollimator bedingt, in der Regel 15 mm. Tatsächlicher FFA = De + Abstand.</small></label>
 <label>IQI-Lage<select id="lg"><option value="FF">filmfern (FF)<option value="FN">filmnah (FN)</select></label>
 </div></div>
@@ -245,7 +246,7 @@ function run(){
  const De=ind?n($('de').value):n($('dn').value);
  const dws=['Bild 13','Bild 14','Bild 15'].includes(bild),ddi=bild==='Bild 11'||bild==='Bild 12',big=bild==='Bild 13'||bild==='Bild 14',w=dws||ddi?2*t:t;
  const stop=ddi&&De>100;
- $('abl').hidden=bild!=='Bild 14';
+ $('abl').hidden=bild!=='Bild 14';$('efl').hidden=bild!=='Bild 13';
  ['q2','wk','d','t2','lg'].forEach(x=>{$(x).disabled=stop;$(x).closest('label').classList.toggle('off',stop)});
  $('dn').style.borderColor=$('de').style.borderColor=stop?'var(--er)':'';
  if(stop){const dt=ind?'Ø '+f1(De)+' mm':$('dn').selectedOptions[0].text;$('o2').innerHTML=`<div class="c nc stop" role="alert"><h3>✖ ${bild} nicht zulässig</h3><p>Rohr ${dt}: Außendurchmesser De über 100 mm. ${bild} (Doppelwand-Doppelbild) ist nur bis De 100 mm zulässig.</p><p><b>Andere Aufnahmeanordnung wählen, z. B. Bild 13 oder 14.</b> Die übrigen Eingaben sind bis dahin ausgegraut.</p></div>`;kb();return}
@@ -266,7 +267,7 @@ function run(){
   rawf=r;
   ffa=Math.round(r);
  }
- const fr=b14&&De>0&&ab>0?De+ab:null,b14x=fr!=null&&ffa!=null&&ffa>fr,b13x=bild==='Bild 13'&&ffa!=null&&De>0&&ffa<=De,fN=b14?(b14x?null:fr):b13x?null:ffa;
+ const fr=b14&&De>0&&ab>0?De+ab:null,b14x=fr!=null&&ffa!=null&&ffa>fr,ef=n($('ef').value),b13=bild==='Bild 13',f13=b13&&ef>0?ef:ffa,b13k=b13&&ef>0&&ffa!=null&&ef<ffa,b13x=b13&&f13!=null&&De>0&&f13<=De,fN=b14?(b14x?null:fr):b13?(b13x||b13k?null:f13):ffa;
  let N=null;
  if(['Bild 1','Bild 2','Bild 5','Bild 8','Bild 15'].includes(bild))N=1;
  else if(bild==='Bild 12')N=3;
@@ -283,7 +284,8 @@ function run(){
  if(red)hw.push(['wn',`ℹ Ausnahme nach 6.9: zulässig bis W${W-red}, im Bericht vermerken.`]);
  let kw='<div class="ktg">'+tile('Geforderter IQI',W==null?'-':'W'+W,red?'Ausnahme: bis W'+(W-red):'')+tile('Drahtsteg',st)+tile('Mindest-FFA',ffa?ffa+' mm':'-')+tile('Mindestaufnahmen',N==null?'-':N)+'</div>';
  if(['Bild 5','Bild 13','Bild 14'].includes(bild)){const U=Math.PI*De/10;kw+='<div class="ru">'+row('Umfang',De>0?f1(U)+' cm':'-')+row('Abschnitt je Aufnahme',De>0&&N?f1(U/N)+' cm':'-')+(b14?row('Tatsächlicher FFA (De + Abstand)',fr?f1(fr)+' mm':'-',b14x?'er':''):'')+'</div>'}
- if(b13x)hw.unshift(['er',`✖ Mindest-FFA ${ffa} mm ist nicht größer als De ${f1(De)} mm: Bei Bild 13 liegt der Strahler außerhalb des Rohres, FFA muss also größer als De sein. Strahler direkt an der Oberfläche: Bild 14 nutzen.`]);
+ if(b13x)hw.unshift(['er',`✖ ${ef>0?'Eingestellter FFA '+f1(ef):'Mindest-FFA '+ffa} mm ist nicht größer als De ${f1(De)} mm: Bei Bild 13 liegt der Strahler außerhalb des Rohres. ${ef>0?'Größeren FFA eingeben':'Eingestellten FFA (größer als De) eingeben'} oder bei Strahler an der Oberfläche Bild 14 nutzen.`]);
+ if(b13k)hw.unshift(['er',`✖ Eingestellter FFA ${f1(ef)} mm ist kleiner als der Mindest-FFA ${ffa} mm.`]);
  if(b14x)hw.unshift(['er',`✖ Mindest-FFA ${ffa} mm ist größer als der tatsächliche FFA ${f1(fr)} mm (De + ${f1(ab)} mm Abstand): Bild 14 nicht anwendbar, Bild 13 nutzen.`]);
  if(b14&&De>0&&!(ab>0))hw.unshift(['er','Bitte Abstand Strahler–Rohroberfläche eingeben.']);
  if(De>0&&De<=100&&t>0)hw.push(['',t>8?'Bild 11 nicht zulässig (t > 8 mm): Bild 12 nutzen.':'Bild 11 zulässig, Nahtbreite max. '+f1(De/4)+' mm.']);
