@@ -47,6 +47,8 @@ b.ok{background:var(--okb)}b.wn{background:var(--wnb)}b.er{background:var(--erb)
 .m{font-size:.88rem;margin:10px 0 0}
 p.m.wn{background:var(--wnb);padding:10px 12px;border-radius:12px}
 p.m.er{background:var(--erb);padding:10px 12px;border-radius:12px}
+label.off{opacity:.4}
+.c.stop{background:var(--erb);border:2px solid var(--er);color:var(--er)}.c.stop h3{color:var(--er);font-size:1rem;margin:0 0 8px}.c.stop p{margin:6px 0 0;color:var(--tx)}
 .bw{grid-column:1/-1;background:#fff;border-radius:12px;padding:8px}
 #bi{display:block;max-width:100%;max-height:260px;margin:0 auto}
 .ki{display:block;max-width:100%;max-height:260px;margin:8px auto;background:#fff;border-radius:12px;padding:6px}
@@ -95,6 +97,7 @@ small{display:block;color:var(--mu);font-size:.78rem;margin:4px 4px 0}
 <label>Strahlergröße d (mm)<input id="d" inputmode="decimal" value="3,0"></label>
 <label>Wanddicke t (mm)<input id="t2" inputmode="decimal"></label>
 <label>Rohr<select id="dn"></select><input id="de" inputmode="decimal" placeholder="Ø in mm" hidden></label>
+<label id="abl" hidden>Abstand Strahler–Rohroberfläche (mm)<input id="ab" inputmode="decimal" value="15"><small>Durch Kollimator bedingt, in der Regel 15 mm. Tatsächlicher FFA = De + Abstand.</small></label>
 <label>IQI-Lage<select id="lg"><option value="FF">filmfern (FF)<option value="FN">filmnah (FN)</select></label>
 </div></div>
 <div id="o2"></div>
@@ -241,6 +244,11 @@ function run(){
  if($('bi').dataset.b!==bild){$('bi').src=IM[bild];$('bi').dataset.b=bild}
  const De=ind?n($('de').value):n($('dn').value);
  const dws=['Bild 13','Bild 14','Bild 15'].includes(bild),ddi=bild==='Bild 11'||bild==='Bild 12',big=bild==='Bild 13'||bild==='Bild 14',w=dws||ddi?2*t:t;
+ const stop=ddi&&De>100;
+ $('abl').hidden=bild!=='Bild 14';
+ ['q2','wk','d','t2','lg'].forEach(x=>{$(x).disabled=stop;$(x).closest('label').classList.toggle('off',stop)});
+ $('dn').style.borderColor=$('de').style.borderColor=stop?'var(--er)':'';
+ if(stop){const dt=ind?'Ø '+f1(De)+' mm':$('dn').selectedOptions[0].text;$('o2').innerHTML=`<div class="c nc stop" role="alert"><h3>✖ ${bild} nicht zulässig</h3><p>Rohr ${dt}: Außendurchmesser De über 100 mm. ${bild} (Doppelwand-Doppelbild) ist nur bis De 100 mm zulässig.</p><p><b>Andere Aufnahmeanordnung wählen, z. B. Bild 13 oder 14.</b> Die übrigen Eingaben sind bis dahin ausgegraut.</p></div>`;kb();return}
  let k=null;
  if(!dws&&!ddi)k=A?'B1':'B3';else if(FN)k=A?'B9':'B11';else if(ddi)k=A?'B5':'B7';
  const W=t>0&&k?wire(k,w):null;
@@ -251,20 +259,21 @@ function run(){
   red=ddi?(ir?(w>10&&w<=25?1:0):(w<=12?1:0)):A?(ir?(w>10&&w<=24?2:w>24&&w<=30?1:0):(w<=24?1:0)):(ir?(w>10&&w<=40?1:0):(w<=20?1:0));
  }
  const fc=A?7.5:15,p=x=>Math.pow(x,.6666667);
+ const b14=bild==='Bild 14',ab=n($('ab').value);
  let ffa=null,rawf=0;
  if(!(d<=0||(ddi?De<=0:big?De<=0||t<=0:t<=0))){
   let r=ddi?fc*d*p(De)+De:bild==='Bild 5'?.5*fc*d*p(t)+t:bild==='Bild 8'?.8*fc*d*p(t)+t:fc*d*p(t)+t;
   rawf=r;
-  if(big)r=Math.max(r,De+5);
   ffa=Math.round(r);
  }
+ const fr=b14&&De>0&&ab>0?De+ab:null,b14x=fr!=null&&ffa!=null&&ffa>fr,b13x=bild==='Bild 13'&&ffa!=null&&De>0&&ffa<=De,fN=b14?(b14x?null:fr):b13x?null:ffa;
  let N=null;
  if(['Bild 1','Bild 2','Bild 5','Bild 8','Bild 15'].includes(bild))N=1;
  else if(bild==='Bild 12')N=3;
  else if(bild==='Bild 11'&&De>0)N=t/De<.12?2:3;
- else if(big&&ffa&&De>0){
+ else if(big&&fN&&De>0){
   const kk=A?1.2:1.1,R=De/2,a=(De+(kk*kk-1)*t)/(2*kk),pp=Math.sqrt(Math.max(0,R*R-a*a)),cl=x=>Math.max(-1,Math.min(1,x));
-  const v=Math.ceil(Math.PI/(Math.asin(cl(pp/R))+Math.asin(cl(pp/(ffa-R)))));
+  const v=Math.ceil(Math.PI/(Math.asin(cl(pp/R))+Math.asin(cl(pp/(fN-R)))));
   if(isFinite(v))N=v;
  }
  const row=(a,b,c='')=>`<div class="r"><span>${a}</span><b class="${c}">${b}</b></div>`;
@@ -273,7 +282,10 @@ function run(){
  const hw=[];
  if(red)hw.push(['wn',`ℹ Ausnahme nach 6.9: zulässig bis W${W-red}, im Bericht vermerken.`]);
  let kw='<div class="ktg">'+tile('Geforderter IQI',W==null?'-':'W'+W,red?'Ausnahme: bis W'+(W-red):'')+tile('Drahtsteg',st)+tile('Mindest-FFA',ffa?ffa+' mm':'-')+tile('Mindestaufnahmen',N==null?'-':N)+'</div>';
- if(['Bild 5','Bild 13','Bild 14'].includes(bild)){const U=Math.PI*De/10;kw+='<div class="ru">'+row('Umfang',De>0?f1(U)+' cm':'-')+row('Abschnitt je Aufnahme',De>0&&N?f1(U/N)+' cm':'-')+'</div>'}
+ if(['Bild 5','Bild 13','Bild 14'].includes(bild)){const U=Math.PI*De/10;kw+='<div class="ru">'+row('Umfang',De>0?f1(U)+' cm':'-')+row('Abschnitt je Aufnahme',De>0&&N?f1(U/N)+' cm':'-')+(b14?row('Tatsächlicher FFA (De + Abstand)',fr?f1(fr)+' mm':'-',b14x?'er':''):'')+'</div>'}
+ if(b13x)hw.unshift(['er',`✖ Mindest-FFA ${ffa} mm ist nicht größer als De ${f1(De)} mm: Bei Bild 13 liegt der Strahler außerhalb des Rohres, FFA muss also größer als De sein. Strahler direkt an der Oberfläche: Bild 14 nutzen.`]);
+ if(b14x)hw.unshift(['er',`✖ Mindest-FFA ${ffa} mm ist größer als der tatsächliche FFA ${f1(fr)} mm (De + ${f1(ab)} mm Abstand): Bild 14 nicht anwendbar, Bild 13 nutzen.`]);
+ if(b14&&De>0&&!(ab>0))hw.unshift(['er','Bitte Abstand Strahler–Rohroberfläche eingeben.']);
  if(De>0&&De<=100&&t>0)hw.push(['',t>8?'Bild 11 nicht zulässig (t > 8 mm): Bild 12 nutzen.':'Bild 11 zulässig, Nahtbreite max. '+f1(De/4)+' mm.']);
  let qf='';
  if(t>0){
@@ -288,7 +300,7 @@ function run(){
    qf+=row('Filmsystemklasse (Tab. 4)','mind. C'+(A?5:3))+row('Aufnahmefolien (Tab. 4)','0,2 mm Blei vorn, 0,1–0,2 mm Blei hinten')+'<p class="fn">Anstelle einer 0,2-mm-Bleifolie dürfen zwei 0,1-mm-Bleifolien verwendet werden (Tab. 4 Fn. b).</p>';
   }else hw.push(['er',`${qs} ist in Tabelle 4 (Al/Ti) nicht aufgeführt.`]);
   if(al)hw.push(['wn','⚠ Werkstoff Al/Ti: IQI und Quellenprüfung sind hier für Stahl berechnet.']);
-  [qs==='Se-75'&&!A&&w<12&&'Se-75 unter 12 mm, Klasse B: Schwärzung mind. 3,0 und Filmsystem mind. C3 (6.9).',ddi&&De>100&&'De > 100 mm.',bild==='Bild 11'&&t>8&&'t > 8 mm: Bild 12 nutzen.',dws&&De>0&&De<=100&&'De ≤ 100: Bild 11 oder 12 nutzen.',bild==='Bild 14'&&De>0&&rawf>De&&'Min-FFA > De: Bild 13 nutzen.',big&&ffa&&De>0&&Math.round(rawf)<De+5&&'FFA mind. De + 5 mm (Abstand durch Equipment).',dws&&!FN&&'BPK filmnah (FN) nötig.',['Bild 1','Bild 2','Bild 11','Bild 12'].includes(bild)&&FN&&'FN nur nach Vereinbarung.',(bild==='Bild 5'||bild==='Bild 8')&&FN&&'FN: Vergleichsaufnahme nötig.'].filter(Boolean).forEach(x=>hw.push(['wn','⚠ '+x]));
+  [qs==='Se-75'&&!A&&w<12&&'Se-75 unter 12 mm, Klasse B: Schwärzung mind. 3,0 und Filmsystem mind. C3 (6.9).',bild==='Bild 11'&&t>8&&'t > 8 mm: Bild 12 nutzen.',dws&&De>0&&De<=100&&'De ≤ 100: Bild 11 oder 12 nutzen.',dws&&!FN&&'BPK filmnah (FN) nötig.',['Bild 1','Bild 2','Bild 11','Bild 12'].includes(bild)&&FN&&'FN nur nach Vereinbarung.',(bild==='Bild 5'||bild==='Bild 8')&&FN&&'FN: Vergleichsaufnahme nötig.'].filter(Boolean).forEach(x=>hw.push(['wn','⚠ '+x]));
  }else hw.unshift(['er','Bitte Wanddicke eingeben.']);
  const h=card('Kennwerte',kw)+(hw.length?card('Hinweise ('+hw.length+')','<ul class="hl">'+hw.map(([c,x])=>`<li class="${c}">${x}</li>`).join('')+'</ul>'):'')+(qf?card('Strahlenquelle und Film',qf):'');
  $('o2').innerHTML=h;
