@@ -96,7 +96,7 @@ small{display:block;color:var(--mu);font-size:.78rem;margin:4px 4px 0}
 <label>Werkstoff<select id="wk"><option value="s">Stahl / Cu / Ni<option value="a">Al / Ti</select></label>
 <label>Strahlergröße d (mm)<input id="d" inputmode="decimal" value="3,0"></label>
 <label>Wanddicke t (mm)<input id="t2" inputmode="decimal"></label>
-<label>Rohr<select id="dn"></select><input id="de" inputmode="decimal" placeholder="Ø in mm" hidden></label>
+<label>Rohr<select id="dn"></select><input id="de" inputmode="decimal" placeholder="Ø in mm" hidden><small id="dnh" hidden>Kleiner als DN 80: nur Bild 11/12. Größer als DN 80: kein Bild 11/12. Ausgegraute Einträge sind gesperrt. Zum Wechseln zuerst Rohr auf „– wählen –“ oder DN 80 stellen.</small></label>
 <label id="efl" hidden>Eingestellter FFA (mm)<input id="ef" inputmode="decimal" placeholder="Mindest-FFA"><small>Strahler außerhalb des Rohres: FFA größer als De und mindestens Mindest-FFA. Aufnahmeanzahl wird mit diesem Wert berechnet.</small></label>
 <label id="abl" hidden>Abstand Strahler–Rohroberfläche (mm)<input id="ab" inputmode="decimal" value="15"><small>Durch Kollimator bedingt, in der Regel 15 mm. Tatsächlicher FFA = De + Abstand.</small></label>
 <label>IQI-Lage<select id="lg"><option value="FF">filmfern (FF)<option value="FN">filmnah (FN)</select></label>
@@ -245,11 +245,14 @@ function run(){
  if($('bi').dataset.b!==bild){$('bi').src=IM[bild];$('bi').dataset.b=bild}
  const De=ind?n($('de').value):n($('dn').value);
  const dws=['Bild 13','Bild 14','Bild 15'].includes(bild),ddi=bild==='Bild 11'||bild==='Bild 12',big=bild==='Bild 13'||bild==='Bild 14',w=dws||ddi?2*t:t;
- const stop=ddi&&De>100;
+ const klein=De>0&&De<88.9,stop=ddi&&De>100||!ddi&&klein;
+ [...$('bd').options].forEach(o=>{const d2=o.value==='Bild 11'||o.value==='Bild 12';o.disabled=klein?!d2:De>100?d2:false});
+ [...$('dn').options].forEach(o=>{if(o.value!=='0'&&o.value!=='ind'){const v=+o.value;o.disabled=ddi?v>100:v<88.9}});
+ $('dnh').hidden=!(De>0&&(klein||De>100));
  $('abl').hidden=bild!=='Bild 14';$('efl').hidden=bild!=='Bild 13';
- ['q2','wk','d','t2','lg'].forEach(x=>{$(x).disabled=stop;$(x).closest('label').classList.toggle('off',stop)});
+ ['q2','wk','d','t2','ef','ab','lg'].forEach(x=>{$(x).disabled=stop;$(x).closest('label').classList.toggle('off',stop)});
  $('dn').style.borderColor=$('de').style.borderColor=stop?'var(--er)':'';
- if(stop){const dt=ind?'Ø '+f1(De)+' mm':$('dn').selectedOptions[0].text;$('o2').innerHTML=`<div class="c nc stop" role="alert"><h3>✖ ${bild} nicht zulässig</h3><p>Rohr ${dt}: Außendurchmesser De über 100 mm. ${bild} (Doppelwand-Doppelbild) ist nur bis De 100 mm zulässig.</p><p><b>Andere Aufnahmeanordnung wählen, z. B. Bild 13 oder 14.</b> Die übrigen Eingaben sind bis dahin ausgegraut.</p></div>`;kb();return}
+ if(stop){const dt=ind?'Ø '+f1(De)+' mm':$('dn').selectedOptions[0].text;$('o2').innerHTML=`<div class="c nc stop" role="alert"><h3>✖ ${bild} nicht zulässig</h3>${ddi?`<p>Rohr ${dt}: Außendurchmesser De über 100 mm. ${bild} (Doppelwand-Doppelbild) ist nur bis De 100 mm zulässig.</p><p><b>Andere Aufnahmeanordnung wählen, z. B. Bild 13 oder 14.</b>`:`<p>Rohr ${dt}: kleiner als DN 80. Solche Rohre werden nur mit Bild 11 oder Bild 12 geprüft.</p><p><b>Bild 11 oder Bild 12 wählen.</b>`} Die übrigen Eingaben sind bis dahin ausgegraut.</p></div>`;kb();return}
  let k=null;
  if(!dws&&!ddi)k=A?'B1':'B3';else if(FN)k=A?'B9':'B11';else if(ddi)k=A?'B5':'B7';
  const W=t>0&&k?wire(k,w):null;

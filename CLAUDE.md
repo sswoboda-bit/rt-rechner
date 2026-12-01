@@ -21,7 +21,8 @@ Kurze, direkt nutzbare Antworten, keine Fachbegriffe aus der Programmierung ohne
    (leer = Mindest-FFA), muss ≥ Mindest-FFA und > De sein, Aufnahmeanzahl damit.
    Bild 14: tatsächlicher FFA = De + Abstand Strahler–Rohroberfläche (Kollimator, Feld `ab`, Standard 15 mm);
    Aufnahmeanzahl mit diesem FFA; ist der Mindest-FFA größer → Fehlerhinweis „Bild 13 nutzen“.
-   Bild 11/12 bei De > 100 mm: rote Sperrkarte, übrige Eingaben ausgegraut.
+   Rohr und Aufnahmeanordnung gekoppelt: unter DN 80 (De < 88,9) nur Bild 11/12; DN 80 alles; über DN 80 (De > 100) kein Bild 11/12.
+   Unzulässige Einträge in beiden Dropdowns gesperrt; bei Individuell rote Sperrkarte, übrige Eingaben ausgegraut.
 3. **Fehler** (ISO 10675-1, ISO 5817, ISO 6520-1) – Zulässigkeitsstufe 1/2/3, Zusatz X, Fehlerart, Messwerte → Bewertung.
    Reihenfolge im Ergebnis: Stufe mit Normbezug → Normstelle → Bewertung → Hinweise → Knöpfe „Skizzen“ / „Vergleichsaufnahmen“
    (beide standardmäßig ausgeblendet). Warnung, wenn im Norm-Check Prüfklasse A gewählt wurde und Stufe 1/2 bewertet wird
