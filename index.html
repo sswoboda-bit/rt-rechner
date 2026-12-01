@@ -47,6 +47,8 @@ b.ok{background:var(--okb)}b.wn{background:var(--wnb)}b.er{background:var(--erb)
 .m{font-size:.88rem;margin:10px 0 0}
 p.m.wn{background:var(--wnb);padding:10px 12px;border-radius:12px}
 p.m.er{background:var(--erb);padding:10px 12px;border-radius:12px}
+label.off{opacity:.4}
+.c.stop{background:var(--erb);border:2px solid var(--er);color:var(--er)}.c.stop h3{color:var(--er);font-size:1rem;margin:0 0 8px}.c.stop p{margin:6px 0 0;color:var(--tx)}
 .bw{grid-column:1/-1;background:#fff;border-radius:12px;padding:8px}
 #bi{display:block;max-width:100%;max-height:260px;margin:0 auto}
 .ki{display:block;max-width:100%;max-height:260px;margin:8px auto;background:#fff;border-radius:12px;padding:6px}
@@ -241,6 +243,10 @@ function run(){
  if($('bi').dataset.b!==bild){$('bi').src=IM[bild];$('bi').dataset.b=bild}
  const De=ind?n($('de').value):n($('dn').value);
  const dws=['Bild 13','Bild 14','Bild 15'].includes(bild),ddi=bild==='Bild 11'||bild==='Bild 12',big=bild==='Bild 13'||bild==='Bild 14',w=dws||ddi?2*t:t;
+ const stop=ddi&&De>100;
+ ['q2','wk','d','t2','lg'].forEach(x=>{$(x).disabled=stop;$(x).closest('label').classList.toggle('off',stop)});
+ $('dn').style.borderColor=$('de').style.borderColor=stop?'var(--er)':'';
+ if(stop){const dt=ind?'Ø '+f1(De)+' mm':$('dn').selectedOptions[0].text;$('o2').innerHTML=`<div class="c nc stop" role="alert"><h3>✖ ${bild} nicht zulässig</h3><p>Rohr ${dt}: Außendurchmesser De über 100 mm. ${bild} (Doppelwand-Doppelbild) ist nur bis De 100 mm zulässig.</p><p><b>Andere Aufnahmeanordnung wählen, z. B. Bild 13 oder 14.</b> Die übrigen Eingaben sind bis dahin ausgegraut.</p></div>`;kb();return}
  let k=null;
  if(!dws&&!ddi)k=A?'B1':'B3';else if(FN)k=A?'B9':'B11';else if(ddi)k=A?'B5':'B7';
  const W=t>0&&k?wire(k,w):null;
@@ -288,7 +294,7 @@ function run(){
    qf+=row('Filmsystemklasse (Tab. 4)','mind. C'+(A?5:3))+row('Aufnahmefolien (Tab. 4)','0,2 mm Blei vorn, 0,1–0,2 mm Blei hinten')+'<p class="fn">Anstelle einer 0,2-mm-Bleifolie dürfen zwei 0,1-mm-Bleifolien verwendet werden (Tab. 4 Fn. b).</p>';
   }else hw.push(['er',`${qs} ist in Tabelle 4 (Al/Ti) nicht aufgeführt.`]);
   if(al)hw.push(['wn','⚠ Werkstoff Al/Ti: IQI und Quellenprüfung sind hier für Stahl berechnet.']);
-  [qs==='Se-75'&&!A&&w<12&&'Se-75 unter 12 mm, Klasse B: Schwärzung mind. 3,0 und Filmsystem mind. C3 (6.9).',ddi&&De>100&&'De > 100 mm.',bild==='Bild 11'&&t>8&&'t > 8 mm: Bild 12 nutzen.',dws&&De>0&&De<=100&&'De ≤ 100: Bild 11 oder 12 nutzen.',bild==='Bild 14'&&De>0&&rawf>De&&'Min-FFA > De: Bild 13 nutzen.',big&&ffa&&De>0&&Math.round(rawf)<De+5&&'FFA mind. De + 5 mm (Abstand durch Equipment).',dws&&!FN&&'BPK filmnah (FN) nötig.',['Bild 1','Bild 2','Bild 11','Bild 12'].includes(bild)&&FN&&'FN nur nach Vereinbarung.',(bild==='Bild 5'||bild==='Bild 8')&&FN&&'FN: Vergleichsaufnahme nötig.'].filter(Boolean).forEach(x=>hw.push(['wn','⚠ '+x]));
+  [qs==='Se-75'&&!A&&w<12&&'Se-75 unter 12 mm, Klasse B: Schwärzung mind. 3,0 und Filmsystem mind. C3 (6.9).',bild==='Bild 11'&&t>8&&'t > 8 mm: Bild 12 nutzen.',dws&&De>0&&De<=100&&'De ≤ 100: Bild 11 oder 12 nutzen.',bild==='Bild 14'&&De>0&&rawf>De&&'Min-FFA > De: Bild 13 nutzen.',big&&ffa&&De>0&&Math.round(rawf)<De+5&&'FFA mind. De + 5 mm (Abstand durch Equipment).',dws&&!FN&&'BPK filmnah (FN) nötig.',['Bild 1','Bild 2','Bild 11','Bild 12'].includes(bild)&&FN&&'FN nur nach Vereinbarung.',(bild==='Bild 5'||bild==='Bild 8')&&FN&&'FN: Vergleichsaufnahme nötig.'].filter(Boolean).forEach(x=>hw.push(['wn','⚠ '+x]));
  }else hw.unshift(['er','Bitte Wanddicke eingeben.']);
  const h=card('Kennwerte',kw)+(hw.length?card('Hinweise ('+hw.length+')','<ul class="hl">'+hw.map(([c,x])=>`<li class="${c}">${x}</li>`).join('')+'</ul>'):'')+(qf?card('Strahlenquelle und Film',qf):'');
  $('o2').innerHTML=h;
